@@ -34,7 +34,7 @@
 # ============================================================================
 set -uo pipefail
 
-LL_VERSION="1.6.7"
+LL_VERSION="1.7.0"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REDACT=1
 OUTFILE=""
