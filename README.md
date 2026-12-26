@@ -356,10 +356,11 @@ or re-embeds a GRUB image.
 | `bin/post-encryption-setup.sh` | Run once on the newly-encrypted system: recovery bundle, snapper subvolumes (btrfs roots), splash-argument restore, verification. Idempotent. |
 | `bin/save-luks-recovery-bundle.sh` | Labeled recovery bundle: a fresh, **verified** header backup of **every** LUKS volume on the machine (not just root), the public `luksDump` of each, the **partition table** of every disk holding one (`sfdisk --dump`, so a header backup is never a puzzle about offsets), crypttab/fstab/every command-line carrier/boot entries/EFI boot variables, sha256 sums, and a README with the repair steps for this machine's initramfs style and the checks to make before any header is restored. Refreshes a stale `/boot` emergency copy (keeping the old one). Key files named in crypttab are listed, never copied. `--dry-run` writes nothing. **Key material — never attach it to a bug report.** |
 | `bin/linuxlocker-diag.sh` | **Read-only diagnostic bundle for bug reports**, as Markdown you can paste straight into an issue: tool inventory, `lsblk -f`, Secure Boot state, the target's boot configuration, the baked-in `.cmdline` of every UKI and its signature status, what LinuxLocker's own detection thinks it found, public LUKS header metadata, and the relevant journal lines. UUIDs truncated by default. Also reachable as `linuxlocker.sh diag`. |
-| `extras/` | Optional: `luks-fetch-cache`, a disk-encryption status readout for fastfetch (LUKS **and** BitLocker volumes — KDF, cipher, protectors; public header metadata only). Its `install.sh` also installs fastfetch itself if missing. |
+| `extras/` | Optional: `luks-fetch-cache`, a disk-encryption status readout for fastfetch (LUKS **and** BitLocker volumes — KDF, cipher, protectors; public header metadata only), renewed whenever a drive comes or goes. Its `install.sh` also installs fastfetch itself if missing. |
 | `tests/loopback-core-test.sh` | CI-safe loopback test of the whole core: shrink guards, reencrypt, resume, hard-kill repair, recovery keys, the ext4 path, and LUKS1→LUKS2 conversion. Touches no real disk, and runs on every push against x86_64 **and** aarch64 runners. |
 | `tests/uki-fixture-test.sh` | CI-safe fixture test of the UKI / systemd-boot / Secure Boot logic: every ESP layout, every rebuild backend, every signer, the refusal matrix, `.cmdline` round-trips through a real PE binary, and the Asahi guard. Needs no root and no disk. Run it as root on a UKI machine and section 10 also self-checks detection against that real system. |
 | `tests/cmdline-fixture-test.sh` | CI-safe fixture test of `lib-boot.sh`: every command-line carrier format round-trips, `root=PARTUUID=`/`root=/dev/…` rewriting, idempotency, `grub.d` overrides, CRLF and comment tolerance, and the encrypted-`/boot` recogniser against stock-2.12 and argon2-2.14 image signatures. Needs no root and no disk. |
+| `tests/luks-fetch-cache-test.sh` | The fastfetch readout: never reads an optical drive, never waits long behind a stuck run, shows every volume however many there are. Needs no root and no disk. |
 | `docs/` | [ABOUT](docs/ABOUT.md) · [INSTALL](docs/INSTALL.md) · [FILESYSTEMS](docs/FILESYSTEMS.md) · [RECOVERY](docs/RECOVERY.md) |
 | `SECURITY.md` | What is in scope, what is not, and **what never to attach to a bug report** — the artefacts this tool produces can be the keys themselves. |
 | `.github/rulesets/` | Branch and tag protection as JSON, not as settings someone clicked once: `main` and every `v*` tag are protected from deletion and force-push. |
@@ -1088,6 +1089,7 @@ shellcheck -S warning $(git ls-files '*.sh') extras/bin/luks-fetch-cache
 sudo bash tests/loopback-core-test.sh
 bash tests/uki-fixture-test.sh
 bash tests/cmdline-fixture-test.sh
+bash tests/luks-fetch-cache-test.sh
 ```
 
 Expect `31 passed, 0 failed` from the loopback suite and `0 failed` from the

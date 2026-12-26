@@ -36,19 +36,20 @@
 # package manager (detected via ../bin/lib-deps.sh).
 #
 #     sudo ./extras/install.sh              # install fastfetch (if needed),
-#                                           # the readout + refresh timer
+#                                           # the readout, and the udev rule that
+#                                           # keeps it current
 #     sudo ./extras/install.sh --uninstall  # removes the readout only, never
 #                                           # fastfetch itself
 #
 # After installing, add this to ~/.config/fastfetch/config.jsonc:
 #
 #   { "type": "command", "key": "Disk Encryption", "text": "luks-fetch-cache 1" },
-#   { "type": "command", "key": " ",               "text": "luks-fetch-cache 2" },
-#   { "type": "command", "key": " ",               "text": "luks-fetch-cache 3" }
+#   { "type": "command", "key": " ", "splitLines": true, "text": "luks-fetch-cache 2-" }
 #
-# fastfetch's `command` module renders output as a SINGLE line, so an embedded
-# newline would escape the logo column. Hence one module per line number; a line
-# number past the end prints nothing and fastfetch skips that module.
+# The second one shows every volume after the first, however many there are. It
+# needs fastfetch 2.56 or later; for an older one, see extras/README.md. The
+# script reads this config back for its layout: the key, keyWidth and separator
+# set the indent of the continuation lines, so rename the key freely.
 # ============================================================================
 set -uo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -60,10 +61,19 @@ ok(){ echo -e "  ${G}[ok]${N} $*"; }; warn(){ echo -e "  ${Y}[warn]${N} $*"; }; 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 BIN=/usr/local/bin
 UNITS=/etc/systemd/system
+RULE=/etc/udev/rules.d/90-luks-fetch-cache.rules
+# Up to 1.7.0 a timer renewed the cache every 15 minutes.
+drop_timer(){
+    [ -e "$UNITS/luks-fetch-cache.timer" ] || return 0
+    systemctl disable --now luks-fetch-cache.timer >/dev/null 2>&1
+    rm -f "$UNITS/luks-fetch-cache.timer"
+}
 
 if [ "${1:-}" = "--uninstall" ]; then
-    systemctl disable --now luks-fetch-cache.timer luks-fetch-cache.service >/dev/null 2>&1
-    rm -f "$UNITS/luks-fetch-cache.timer" "$UNITS/luks-fetch-cache.service"
+    rm -f "$RULE"; udevadm control --reload 2>/dev/null
+    drop_timer
+    systemctl disable --now luks-fetch-cache.service >/dev/null 2>&1
+    rm -f "$UNITS/luks-fetch-cache.service"
     rm -f "$BIN/luks-fetch-cache" /var/cache/luks-fetch.txt
     systemctl daemon-reload
     ok "luks-fetch-cache removed (fastfetch itself is left installed)"
@@ -102,11 +112,19 @@ mkdir -p "$BIN"
 cp -f "$HERE/bin/luks-fetch-cache" "$BIN/luks-fetch-cache" && chmod 0755 "$BIN/luks-fetch-cache" \
     && ok "installed $BIN/luks-fetch-cache" || { err "install failed"; exit 1; }
 cp -f "$HERE/systemd/luks-fetch-cache.service" "$UNITS/"
-cp -f "$HERE/systemd/luks-fetch-cache.timer"   "$UNITS/"
+drop_timer
 systemctl daemon-reload
-systemctl enable --now luks-fetch-cache.timer >/dev/null 2>&1 \
-    && ok "enabled luks-fetch-cache.timer (refreshes every 15 min)" \
-    || warn "could not enable luks-fetch-cache.timer"
+# An early version was enabled by itself. The rule starts it now, at boot as well.
+systemctl disable luks-fetch-cache.service >/dev/null 2>&1
+# udev wants the full path of systemctl, which is not the same on every distro.
+SC=$(command -v systemctl)
+if [ -n "$SC" ] && mkdir -p "${RULE%/*}" \
+    && sed "s|/usr/bin/systemctl|$SC|" "$HERE/udev/90-luks-fetch-cache.rules" > "$RULE" && udevadm control --reload; then
+    ok "installed $RULE (renews the readout whenever a drive comes, goes or changes)"
+else
+    warn "could not install $RULE: the readout will not follow the drives"
+fi
+systemctl start luks-fetch-cache.service || warn "luks-fetch-cache.service failed"
 
 echo
 echo -e "${B}Current readout:${N}"
@@ -114,5 +132,5 @@ echo -e "${B}Current readout:${N}"
 echo
 echo -e "${B}Now wire it into fastfetch${N} — add to ~/.config/fastfetch/config.jsonc:"
 echo '    { "type": "command", "key": "Disk Encryption", "text": "luks-fetch-cache 1" },'
-echo '    { "type": "command", "key": " ",               "text": "luks-fetch-cache 2" },'
-echo '    { "type": "command", "key": " ",               "text": "luks-fetch-cache 3" }'
+echo '    { "type": "command", "key": " ", "splitLines": true, "text": "luks-fetch-cache 2-" }'
+echo "(needs fastfetch 2.56 or later; for an older one, see extras/README.md)"

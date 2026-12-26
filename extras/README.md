@@ -27,21 +27,34 @@ Add to `~/.config/fastfetch/config.jsonc`:
 
 ```jsonc
 { "type": "command", "key": "Disk Encryption", "text": "luks-fetch-cache 1" },
-{ "type": "command", "key": " ",               "text": "luks-fetch-cache 2" },
-{ "type": "command", "key": " ",               "text": "luks-fetch-cache 3" }
+{ "type": "command", "key": " ", "splitLines": true, "text": "luks-fetch-cache 2-" }
 ```
 
-fastfetch's `command` module renders its output as a **single line**, so an
-embedded newline would escape the logo column and garble every device after the
-first. Instead it is called once per line number; asking for a line past the end
-prints nothing and fastfetch skips that module. Add as many as the maximum number
-of encrypted volumes you expect.
+Two modules are enough for any number of volumes: the first shows line 1 under the
+key, the second line 2 and all after it, one below the other. With one volume the
+second prints nothing, and fastfetch skips it. Run `luks-fetch-cache` without
+`sudo` here: it reads a cache, which is always current (see Notes).
+
+`splitLines` needs fastfetch 2.56 or later. An older one shows a single line for
+each module, so it needs a module per line: `luks-fetch-cache 2`,
+`luks-fetch-cache 3` and so on. With more volumes than modules, the last line then
+carries `(+N more)` rather than dropping them silently.
+
+The script reads that config back and takes its layout from it: the first module's
+`key` and `keyWidth` (or `display.key.width`) and the `display.separator` give the
+indent for the continuation lines, so the alignment follows whatever you name the
+key. The config is the calling user's (`$SUDO_USER`'s through `sudo`), else the
+system one; without one, or without python3, the defaults are 17 columns and
+unlimited lines. Overrides:
+`LUKS_FETCH_CONFIG`, `LUKS_FETCH_KEYPAD`, `LUKS_FETCH_SLOTS`.
 
 ## Notes
 
-- The systemd timer refreshes a world-readable cache at `/var/cache/luks-fetch.txt`
-  every 15 minutes (and shortly after boot), so the fastfetch calls are instant
-  and never wake idle USB disks themselves.
+- There is no timer. A udev rule starts `luks-fetch-cache.service` at boot and
+  whenever a drive or partition is attached, removed or changed, and the service
+  writes the cache, `/var/cache/luks-fetch.txt`. A new passphrase or KDF counts as
+  a change. A drive shows up about a second after you plug it in, and idle USB
+  disks are left alone.
 - Concurrent per-line calls serialize on a lock; the first one rescans, the rest
   slice the fresh cache.
 - Volumes that GRUB itself unlocks (rare; encrypted `/boot` setups) can be

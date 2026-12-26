@@ -15,7 +15,6 @@ SNAPPER_CONFIGS="root home"
 # Anything else you want enabled once the box is encrypted and booting.
 EXTRA_UNITS=()
 # EXTRA_UNITS=(
-#   luks-fetch-cache.timer        # extras/ — disk-encryption status for fastfetch
 #   borg-backup.timer
 #   trim-on-mount.path
 # )
