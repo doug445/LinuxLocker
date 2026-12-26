@@ -37,6 +37,8 @@
 #   4. man/install.sh puts every page in place and takes it away again, whole
 #      or by group, and every installer calls it
 #
+#   and that wrong arguments are refused, not ignored or waited on for ever.
+#
 # No root, no device: it installs into a temporary directory.
 # Requires: groff, lexgrog (man-db).
 # ============================================================================
@@ -98,6 +100,18 @@ for row in "${PAGES[@]}"; do
     [ -z "${SHOW_OPTIONS:-}" ] || echo "    $name:" $opts
     if [ -z "$bad" ]; then pass "$p"; else fail "$p:$bad"; fi
 done
+
+echo "== wrong arguments =="
+while read -r want f args; do      # as they are, before anything asks for root
+    # shellcheck disable=SC2086 # a list of words
+    timeout 10 bash "$f" $args </dev/null >/dev/null 2>&1; rc=$?
+    if [ "$rc" -eq "$want" ]; then pass "$f $args: exit $rc"; else fail "$f $args: exit $rc, not $want"; fi
+done <<'LIST'
+1 bin/linuxlocker-diag.sh -o
+2 extras/install.sh --unistall
+0 extras/install.sh --help
+2 man/install.sh --bogus
+LIST
 
 echo "== 4. installing =="
 export LINUXLOCKER_MANDIR="$WORK/man"

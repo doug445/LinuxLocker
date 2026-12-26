@@ -61,6 +61,9 @@
 # Requires: cryptsetup >= 2.4, btrfs-progs, e2fsprogs, util-linux (losetup).
 # ============================================================================
 set -euo pipefail
+# With a socket for stdin (ssh without a terminal, some CI and tool runners),
+# `bash -c` reads ~/.bashrc, and whatever that prints ended up in the results.
+exec </dev/null
 
 [ "$(id -u)" -eq 0 ] || { echo "run as root"; exit 1; }
 for c in cryptsetup btrfs losetup blockdev mkfs.btrfs mkfs.ext4 resize2fs dumpe2fs e2fsck; do

@@ -1095,7 +1095,7 @@ bash tests/luks-fetch-cache-test.sh
 bash tests/man-test.sh
 ```
 
-Expect `31 passed, 0 failed` from the loopback suite and `0 failed` from the
+Expect `0 failed` from the loopback suite and from the
 fixture suites (`bash tests/cmdline-fixture-test.sh` is the third). The loopback suite exercises the whole encryption core — shrink
 guards, in-place re-encryption, `--resume-only`, a hard kill mid-re-encrypt
 followed by `cryptsetup repair`, recovery keys, the ext4 path and LUKS1 → LUKS2

@@ -43,7 +43,9 @@ TARGET=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --no-redact) REDACT=0; shift ;;
-        -o|--output) OUTFILE="${2:-}"; shift 2 ;;
+        # Without a file `shift 2` shifts nothing, and this loop never ended.
+        -o|--output) [ -n "${2:-}" ] || { echo "$1 needs a file (try --help)" >&2; exit 1; }
+                     OUTFILE="$2"; shift 2 ;;
         -h|--help)
             sed -n '10,34p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
             exit 0 ;;
