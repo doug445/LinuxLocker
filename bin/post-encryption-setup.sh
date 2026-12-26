@@ -45,7 +45,8 @@
 #      drop-ins, /etc/kernel/cmdline, cmdline.d, BLS and systemd-boot entries
 #      wherever the ESP is, cmdline.txt, extlinux, rEFInd, Limine —
 #      regenerating the GRUB config when the distro needs that.
-#   4. Verifies the result and prints a summary.
+#   4. Installs the man pages of the commands in bin/.
+#   5. Verifies the result and prints a summary.
 #
 # Written as a script on purpose: scripts do NOT source ~/.bashrc, so shell
 # aliases (cp='cp -i', rm='rm -i', cat=bat, find=fd ...) cannot corrupt it,
@@ -413,7 +414,17 @@ else
 fi
 
 # ============================================================================
-hdr "4. Verification"
+hdr "4. Man pages"
+# ============================================================================
+# For the commands in bin/. extras/install.sh brings its own page along.
+if [ -x "$SELFDIR/../man/install.sh" ]; then
+    "$SELFDIR/../man/install.sh" commands || warn "the man pages were not installed"
+else
+    warn "man/install.sh not found next to bin/ — skipping the man pages"
+fi
+
+# ============================================================================
+hdr "5. Verification"
 # ============================================================================
 echo "  --- is root actually LUKS-encrypted? ---"
 # btrfs sources look like /dev/mapper/root_crypt[/root] — strip the subvol

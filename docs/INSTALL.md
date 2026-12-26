@@ -89,8 +89,8 @@ sudo /path/to/LinuxLocker/bin/post-encryption-setup.sh
 ```
 
 This saves a labeled recovery bundle, restores the splash arguments, sets up
-snapper snapshot subvolumes (btrfs roots with snapper installed), and
-verifies the system end-to-end. Then:
+snapper snapshot subvolumes (btrfs roots with snapper installed), installs the
+man pages (`man linuxlocker.sh`), and verifies the system end-to-end. Then:
 
 - **Move the recovery key and header backup to secure offline storage.** They
   were written to the kit drive (`pre-luks-state-*/`) — anyone holding them
@@ -113,7 +113,8 @@ sudo LUKS_TARGET_ROOT=/dev/nvme0n1p3 \
      ./bin/luks-deploy.sh
 ```
 
-(The typed `ENCRYPT` gate remains; it is the consent step.)
+(The typed `ENCRYPT` gate remains; it is the consent step. For a run with no
+questions at all, add `LUKS_CONFIRM=ENCRYPT`.)
 
 ## If anything goes wrong
 

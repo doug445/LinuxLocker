@@ -1,0 +1,75 @@
+.\" LinuxLocker - https://github.com/doug445/LinuxLocker
+.\" Copyright (c) 2026 William MacKinnon <spilled-bowline0j@icloud.com>
+.\" SPDX-License-Identifier: MIT
+.TH POST\-ENCRYPTION\-SETUP.SH 8 2026-12-25 "LinuxLocker" "LinuxLocker Manual"
+.SH NAME
+post\-encryption\-setup.sh \- finish the setup after the first encrypted boot
+.SH SYNOPSIS
+\fBsudo post\-encryption\-setup.sh\fR [\fB\-\-config\fR \fIFILE\fR]
+.SH DESCRIPTION
+Run \fBpost\-encryption\-setup.sh\fR on the encrypted system, once it has started from
+the encrypted root; not from the live USB. It can be run again at any time. In order,
+it:
+.IP \(bu 2
+saves a recovery bundle with \fBsave\-luks\-recovery\-bundle.sh\fR(8);
+.IP \(bu 2
+sets up \fBsnapper\fR(8), if it is installed and the root is btrfs, with its snapshots
+on the encrypted volume;
+.IP \(bu 2
+enables the units you list in the configuration file;
+.IP \(bu 2
+puts the boot splash back, if \fBluks\-deploy.sh\fR(8) took it off;
+.IP \(bu 2
+installs the man pages of the LinuxLocker commands;
+.IP \(bu 2
+checks that the root is encrypted, that the initramfs can unlock it, and that no unit
+has failed.
+.SH OPTIONS
+.TP
+\fB\-\-config\fR \fIFILE\fR
+Read the configuration from \fIFILE\fR.
+.SH CONFIGURATION
+The file is optional. It is read by \fBbash\fR(1), and can set:
+.TP
+\fBENABLE_SNAPPER\fR=\fB0\fR
+Leave \fBsnapper\fR(8) alone. Default: 1.
+.TP
+\fBSNAPPER_CONFIGS\fR="\fIroot home\fR"
+The snapper configurations to have.
+.TP
+\fBSNAPPER_SUBVOLS\fR=(\fI/.snapshots /home/.snapshots\fR)
+The snapshot subvolumes to have.
+.TP
+\fBEXTRA_UNITS\fR=(\fIUNIT\fR...)
+Units of your own to enable. Default: none.
+.SH FILES
+.TP
+\fIpost\-encryption.conf\fR
+The configuration file, next to the script. \fIpost\-encryption.conf.example\fR is
+one to start from.
+.TP
+\fI/etc/post\-encryption.conf\fR
+Read if there is none next to the script.
+.TP
+\fI/var/lib/linuxlocker/restore\-splash\fR
+The boot splash arguments to put back. Removed when that is done.
+.TP
+\fI/root/LUKS\-RECOVERY\-<host>\-<time>/\fR
+The recovery bundle. \fBCopy it off this computer.\fR
+.SH EXIT STATUS
+.TP
+0
+Everything was done and checked. Lines marked [warn] may still need a look.
+.TP
+1
+Not run as root, or at least one step failed: see the lines marked [fail].
+.TP
+2
+A wrong option.
+.TP
+3
+This computer needs AsahiLocker. Nothing was changed.
+.SH REPORTING BUGS
+https://github.com/doug445/LinuxLocker/issues
+.SH SEE ALSO
+\fBlinuxlocker.sh\fR(8), \fBluks\-deploy.sh\fR(8), \fBsave\-luks\-recovery\-bundle.sh\fR(8)

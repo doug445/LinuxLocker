@@ -1,0 +1,95 @@
+.\" LinuxLocker - https://github.com/doug445/LinuxLocker
+.\" Copyright (c) 2026 William MacKinnon <spilled-bowline0j@icloud.com>
+.\" SPDX-License-Identifier: MIT
+.TH LINUXLOCKER.SH 8 2026-12-25 "LinuxLocker" "LinuxLocker Manual"
+.SH NAME
+linuxlocker.sh \- encrypt an installed Linux system in place with LUKS2
+.SH SYNOPSIS
+\fBsudo ./linuxlocker.sh\fR [\fBdeploy\fR] [\fB\-\-dry\-run\fR]
+.br
+\fBsudo ./linuxlocker.sh tune\fR [\fB\-\-dry\-run\fR]
+.br
+\fBsudo ./linuxlocker.sh post\fR [\fB\-\-config\fR \fIFILE\fR]
+.br
+\fBsudo ./linuxlocker.sh bundle\fR [\fIOPTION\fR]...
+.br
+\fBsudo ./linuxlocker.sh diag\fR [\fIOPTION\fR]... [\fIDEVICE\fR]
+.br
+\fB./linuxlocker.sh \-\-help\fR
+.SH DESCRIPTION
+\fBlinuxlocker.sh\fR is where to start. It finds out which system and package manager
+it runs on, installs the tools that are missing, and starts the script that does the
+work. All options after the action go to that script.
+.PP
+The encryption itself runs from a live USB, not from the system that is to be
+encrypted. The files stay where they are, but \fBhave a backup first\fR.
+.PP
+For Fedora Asahi Remix on Apple Silicon, use AsahiLocker instead:
+https://github.com/doug445/AsahiLocker
+.SH ACTIONS
+.TP
+\fBdeploy\fR
+Encrypt a partition: \fBluks\-deploy.sh\fR(8). This is what runs if you name no
+action. Run it from a live USB.
+.TP
+\fBtune\fR
+Change the argon2id cost of a keyslot: \fBluks\-tune.sh\fR(8).
+.TP
+\fBpost\fR
+Finish the setup after the first encrypted boot: \fBpost\-encryption\-setup.sh\fR(8).
+Run it on the encrypted system.
+.TP
+\fBbundle\fR
+Save the LUKS headers and the boot configuration:
+\fBsave\-luks\-recovery\-bundle.sh\fR(8).
+.TP
+\fBdiag\fR
+Write a report for a bug: \fBlinuxlocker\-diag.sh\fR(8). It changes nothing.
+.SH OPTIONS
+.TP
+\fB\-\-dry\-run\fR
+With \fBdeploy\fR or \fBtune\fR: show what would be done, and change nothing. Missing
+tools are still installed in the live system.
+.TP
+\fB\-\-help\fR, \fB\-h\fR
+Print a help text. Needs no root.
+.SH ENVIRONMENT
+The questions can be answered beforehand with variables: see
+\fBluks\-deploy.sh\fR(8).
+.SH EXIT STATUS
+That of the script it starts, or:
+.TP
+1
+Not run as root, or a tool is missing and could not be installed.
+.TP
+2
+Unknown action.
+.TP
+3
+This computer needs AsahiLocker.
+.SH EXAMPLES
+On the installed system, copy LinuxLocker to a USB drive. Start a live USB, plug the
+drive in, and run there:
+.PP
+.RS 4
+.EX
+sudo ./LinuxLocker/bin/linuxlocker.sh deploy \-\-dry\-run
+sudo ./LinuxLocker/bin/linuxlocker.sh
+.EE
+.RE
+.PP
+Then start the encrypted system, and run there:
+.PP
+.RS 4
+.EX
+sudo ./LinuxLocker/bin/linuxlocker.sh post
+.EE
+.RE
+.SH REPORTING BUGS
+https://github.com/doug445/LinuxLocker/issues
+.SH SEE ALSO
+\fBluks\-deploy.sh\fR(8), \fBluks\-tune.sh\fR(8), \fBpost\-encryption\-setup.sh\fR(8),
+\fBsave\-luks\-recovery\-bundle.sh\fR(8), \fBlinuxlocker\-diag.sh\fR(8),
+\fBluks\-fetch\-cache\fR(1), \fBcryptsetup\fR(8)
+.PP
+\fIREADME.md\fR and \fIdocs/INSTALL.md\fR in the repository

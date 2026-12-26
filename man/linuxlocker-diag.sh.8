@@ -1,0 +1,51 @@
+.\" LinuxLocker - https://github.com/doug445/LinuxLocker
+.\" Copyright (c) 2026 William MacKinnon <spilled-bowline0j@icloud.com>
+.\" SPDX-License-Identifier: MIT
+.TH LINUXLOCKER\-DIAG.SH 8 2026-12-25 "LinuxLocker" "LinuxLocker Manual"
+.SH NAME
+linuxlocker\-diag.sh \- write a report about this system for a LinuxLocker bug
+.SH SYNOPSIS
+\fBsudo linuxlocker\-diag.sh\fR [\fB\-\-no\-redact\fR] [\fB\-o\fR \fIFILE\fR] [\fIDEVICE\fR]
+.br
+\fBlinuxlocker\-diag.sh \-\-help\fR
+.SH DESCRIPTION
+\fBlinuxlocker\-diag.sh\fR collects what is needed to find a fault in the boot
+configuration: the tools that are installed, the disks, Secure Boot, and the boot
+files. The report is Markdown, ready for a GitHub issue.
+.PP
+It only reads. It never includes keys, passphrases, header backups or the contents of
+key files. Read the report yourself before you post it.
+.PP
+From a live USB, first mount the system to report on at \fI/mnt\fR. If there is none, the
+report is about the running system. With \fIDEVICE\fR, such as \fI/dev/nvme0n1p3\fR, it
+also shows the public part of the LUKS header on that partition. Without root, some
+parts stay empty.
+.SH OPTIONS
+.TP
+\fB\-o\fR, \fB\-\-output\fR \fIFILE\fR
+Write the report to \fIFILE\fR, not to the screen.
+.TP
+\fB\-\-no\-redact\fR
+Show UUIDs in full. By default only their first 8 characters are shown.
+.TP
+\fB\-\-help\fR, \fB\-h\fR
+Print a help text.
+.SH EXIT STATUS
+.TP
+0
+The report was written.
+.TP
+1
+Unknown option.
+.SH EXAMPLES
+.RS 4
+.EX
+sudo ./bin/linuxlocker\-diag.sh \-o report.md /dev/nvme0n1p3
+.EE
+.RE
+.SH REPORTING BUGS
+https://github.com/doug445/LinuxLocker/issues
+.SH SEE ALSO
+\fBlinuxlocker.sh\fR(8), \fBluks\-deploy.sh\fR(8), \fBlsblk\fR(8)
+.PP
+\fISECURITY.md\fR in the repository says what never to attach to a report.

@@ -75,6 +75,7 @@ if [ "${1:-}" = "--uninstall" ]; then
     systemctl disable --now luks-fetch-cache.service >/dev/null 2>&1
     rm -f "$UNITS/luks-fetch-cache.service"
     rm -f "$BIN/luks-fetch-cache" /var/cache/luks-fetch.txt
+    [ ! -x "$HERE/../man/install.sh" ] || "$HERE/../man/install.sh" --uninstall luks-fetch-cache
     systemctl daemon-reload
     ok "luks-fetch-cache removed (fastfetch itself is left installed)"
     exit 0
@@ -111,6 +112,9 @@ echo -e "${B}Installing luks-fetch-cache...${N}"
 mkdir -p "$BIN"
 cp -f "$HERE/bin/luks-fetch-cache" "$BIN/luks-fetch-cache" && chmod 0755 "$BIN/luks-fetch-cache" \
     && ok "installed $BIN/luks-fetch-cache" || { err "install failed"; exit 1; }
+if [ ! -x "$HERE/../man/install.sh" ] || ! "$HERE/../man/install.sh" luks-fetch-cache; then
+    warn "the man page was not installed"
+fi
 cp -f "$HERE/systemd/luks-fetch-cache.service" "$UNITS/"
 drop_timer
 systemctl daemon-reload

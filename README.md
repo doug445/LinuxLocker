@@ -361,6 +361,8 @@ or re-embeds a GRUB image.
 | `tests/uki-fixture-test.sh` | CI-safe fixture test of the UKI / systemd-boot / Secure Boot logic: every ESP layout, every rebuild backend, every signer, the refusal matrix, `.cmdline` round-trips through a real PE binary, and the Asahi guard. Needs no root and no disk. Run it as root on a UKI machine and section 10 also self-checks detection against that real system. |
 | `tests/cmdline-fixture-test.sh` | CI-safe fixture test of `lib-boot.sh`: every command-line carrier format round-trips, `root=PARTUUID=`/`root=/dev/…` rewriting, idempotency, `grub.d` overrides, CRLF and comment tolerance, and the encrypted-`/boot` recogniser against stock-2.12 and argon2-2.14 image signatures. Needs no root and no disk. |
 | `tests/luks-fetch-cache-test.sh` | The fastfetch readout: never reads an optical drive, never waits long behind a stuck run, shows every volume however many there are. Needs no root and no disk. |
+| `man/` | A man page for every command: start with `man linuxlocker.sh`. `post-encryption-setup.sh` and `extras/install.sh` install them; `sudo ./man/install.sh` installs them all, and `man ./man/luks-deploy.sh.8` reads one without installing. |
+| `tests/man-test.sh` | The man pages: complete, readable, with every option and every `LUKS_*` variable. Needs `groff` and `man-db`. |
 | `docs/` | [ABOUT](docs/ABOUT.md) · [INSTALL](docs/INSTALL.md) · [FILESYSTEMS](docs/FILESYSTEMS.md) · [RECOVERY](docs/RECOVERY.md) |
 | `SECURITY.md` | What is in scope, what is not, and **what never to attach to a bug report** — the artefacts this tool produces can be the keys themselves. |
 | `.github/rulesets/` | Branch and tag protection as JSON, not as settings someone clicked once: `main` and every `v*` tag are protected from deletion and force-push. |
@@ -1090,6 +1092,7 @@ sudo bash tests/loopback-core-test.sh
 bash tests/uki-fixture-test.sh
 bash tests/cmdline-fixture-test.sh
 bash tests/luks-fetch-cache-test.sh
+bash tests/man-test.sh
 ```
 
 Expect `31 passed, 0 failed` from the loopback suite and `0 failed` from the

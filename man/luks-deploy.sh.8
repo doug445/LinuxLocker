@@ -1,0 +1,240 @@
+.\" LinuxLocker - https://github.com/doug445/LinuxLocker
+.\" Copyright (c) 2026 William MacKinnon <spilled-bowline0j@icloud.com>
+.\" SPDX-License-Identifier: MIT
+.TH LUKS\-DEPLOY.SH 8 2026-12-25 "LinuxLocker" "LinuxLocker Manual"
+.SH NAME
+luks\-deploy.sh \- encrypt a partition in place with LUKS2, and make it boot
+.SH SYNOPSIS
+[\fIVARIABLE\fR=\fIVALUE\fR]... \fBluks\-deploy.sh\fR [\fB\-\-dry\-run\fR]
+.SH DESCRIPTION
+\fBluks\-deploy.sh\fR encrypts the root partition of an installed Linux system, or a
+partition with data, without moving the files off it. Run it as root from a live USB,
+usually through \fBlinuxlocker.sh\fR(8), which installs the tools it needs.
+.PP
+\fBHave a backup.\fR An encryption that was interrupted can be finished, but a disk that
+dies halfway cannot be read.
+.PP
+It finds the partitions and shows them, asks what it needs to know, and lets you type
+\fBENCRYPT\fR. Until then nothing on the partition has changed. After that it:
+.IP \(bu 2
+makes the filesystem 32 MiB smaller, for the LUKS2 header;
+.IP \(bu 2
+encrypts the partition with AES-256-XTS and argon2id;
+.IP \(bu 2
+opens it, checks that the filesystem is the same one, and makes it larger again;
+.IP \(bu 2
+offers a recovery key, and saves a copy of the header;
+.IP \(bu 2
+changes \fIfstab\fR, \fIcrypttab\fR and the kernel command line, and rebuilds every
+initramfs, and the unified kernel image if there is one;
+.IP \(bu 2
+checks everything that has to be right for the system to start, and tells you if it is
+not safe to restart yet.
+.PP
+ext2, ext3, ext4, btrfs, f2fs, NTFS and FAT can be encrypted. XFS cannot be made
+smaller, so there it needs 32 MiB free behind the filesystem. exFAT and UDF are not
+possible.
+.SS Running it again
+It can be run again at any time, and does what the partition needs:
+.IP \(bu 2
+an interrupted encryption is finished;
+.IP \(bu 2
+on an encrypted system it offers to change the argon2id cost, or to do the boot
+configuration again;
+.IP \(bu 2
+a LUKS1 volume can be converted to LUKS2;
+.IP \(bu 2
+a partition without \fI/etc/fstab\fR is encrypted as data, with no boot configuration.
+.SH OPTIONS
+.TP
+\fB\-\-dry\-run\fR
+Look at everything, show the plan, and stop. Nothing on the partition is changed. If a
+step would have to change something before the plan is complete, it says so and stops
+there.
+.SH ENVIRONMENT
+Every question has a variable that answers it. If there is no terminal and a question
+has no answer, the run stops and names the variable. Only one question has none: if the
+opened volume is not the filesystem that was encrypted, a person has to decide.
+.SS What to encrypt
+.TP
+\fBLUKS_TARGET_ROOT\fR, \fBLUKS_TARGET_BOOT\fR, \fBLUKS_TARGET_EFI\fR
+The partitions, such as \fI/dev/nvme0n1p3\fR.
+.TP
+\fBLUKS_CONFIRM\fR=\fBENCRYPT\fR|\fBCONFIGURE\fR|\fBCONVERT\fR
+The word to type before the work starts. If it is not the word for what the run is
+about to do, the run stops.
+.TP
+\fBLUKS_DATA_PARTITION\fR=\fByes\fR|\fBno\fR
+Encrypt a partition without \fI/etc/fstab\fR as data.
+.TP
+\fBLUKS_MAPPER_NAME\fR=\fINAME\fR
+The name in \fI/dev/mapper\fR. Default: \fBroot_crypt\fR.
+.SS Passphrase and key
+.TP
+\fBLUKS_PASSPHRASE_FILE\fR=\fIFILE\fR
+Take the passphrase from a file. All of its bytes count, a newline at the end too.
+.TP
+\fBLUKS_RECOVERY_KEY\fR=\fByes\fR|\fBno\fR
+Make a recovery key.
+.TP
+\fBLUKS_PROFILE\fR=\fBaggressive\fR|\fBmoderate\fR|\fBfast\fR|\fBskip\fR
+The argon2id cost: 4 GiB of memory and 10 iterations, 2 GiB and 8 (the default), or 1
+GiB and 9. The memory must be free at every start of the computer. \fBskip\fR is only
+for a converted LUKS1 volume, and leaves its cost for later.
+.TP
+\fBLUKS_PBKDF_MEMORY\fR, \fBLUKS_PBKDF_ITER\fR, \fBLUKS_PBKDF_PARALLEL\fR
+The exact cost: memory in KiB, iterations, threads. Nothing weaker than \fBfast\fR is
+accepted.
+.TP
+\fBLUKS_PBKDF_ACK_WEAK\fR
+Not accepted any more: a weaker cost is refused with it too.
+.TP
+\fBLUKS_SECTOR_SIZE\fR=\fB512\fR|\fB1024\fR|\fB2048\fR|\fB4096\fR
+The encryption sector. Default: the block size of the filesystem.
+.TP
+\fBLUKS_ALIGN_PARTITION\fR=\fByes\fR|\fBno\fR
+If the partition is not a multiple of that sector: move its end down a little, or use
+sectors of 512 bytes.
+.SS Boot configuration
+.TP
+\fBLUKS_KEEP_SPLASH\fR=\fB1\fR
+Keep the boot splash. By default it is taken off, so that the passphrase prompt can be
+seen; \fBpost\-encryption\-setup.sh\fR(8) puts it back.
+.TP
+\fBLUKS_UKI_REGEN\fR=\fBmkinitcpio\fR|\fBkernel\-install\fR|\fBdracut\fR|\fBukify\fR|\fBnone\fR
+What rebuilds the unified kernel image.
+.TP
+\fBLUKS_UKI_SIGN\fR=\fBsbctl\fR|\fBsbsign\fR|\fBnone\fR
+What signs it.
+.TP
+\fBLUKS_SB_KEY\fR, \fBLUKS_SB_CERT\fR
+The key and the certificate for \fBsbsign\fR(1). Give both.
+.TP
+\fBLUKS_SKIP_UKI_SIGN\fR=\fB1\fR
+Do not sign it. With Secure Boot on, the system does not start until you have signed it
+yourself.
+.TP
+\fBLUKS_ALLOW_UKI\fR=\fB1\fR
+Go on even if the image cannot be rebuilt or signed here. You then have to do that
+yourself before the restart.
+.TP
+\fBLUKS_SB_STATE\fR=\fBenabled\fR|\fBdisabled\fR
+Whether Secure Boot is on, if it is not detected correctly.
+.SS Continuing an earlier run
+.TP
+\fBLUKS_RESUME\fR=\fByes\fR|\fBno\fR
+Finish an interrupted encryption.
+.TP
+\fBLUKS_EXISTING\fR=\fBtune\fR|\fBconfig\fR|\fBquit\fR
+What to do with a volume that is encrypted already.
+.TP
+\fBLUKS_STALE_MAPPER\fR=\fBkeep\fR|\fBclose\fR
+What to do with a volume that an earlier run left open.
+.TP
+\fBLUKS_ALREADY_SHRUNK\fR=\fByes\fR|\fBno\fR
+Only f2fs and FAT: whether an interrupted run made the filesystem smaller already.
+.SS Checks
+.TP
+\fBLUKS_FSCK\fR=\fByes\fR|\fBno\fR
+Check the filesystem first, read-only.
+.TP
+\fBLUKS_FSCK_FORCE\fR=\fBFORCE\fR
+Go on although the filesystem has errors.
+.TP
+\fBLUKS_UNMOUNT\fR=\fByes\fR|\fBno\fR
+Unmount the partition if the live desktop mounted it.
+.TP
+\fBLUKS_CROSS_DISK\fR=\fByes\fR|\fBno\fR
+Go on if \fI/boot\fR or the EFI partition is on another disk.
+.TP
+\fBLUKS_MISMATCH_OVERRIDE\fR=\fBMISMATCH\fR
+Use the boot partitions you named even if the \fIfstab\fR of the system names others.
+.TP
+\fBLUKS_SUBVOL_MISMATCH\fR=\fByes\fR|\fBno\fR
+Go on if the boot entries and \fIfstab\fR name different btrfs subvolumes.
+.TP
+\fBLUKS_LIVE_OVERRIDE\fR=\fBLIVE\fR
+Run although this does not look like a live USB.
+.TP
+\fBLUKS_BATTERY_OVERRIDE\fR=\fBBATTERY\fR
+Run on battery with less than 50% left.
+.TP
+\fBLUKS_SKIP_VERSION_CHECK\fR=\fB1\fR
+Accept a cryptsetup older than 2.4.
+.TP
+\fBLUKS_DRY_RUN\fR=\fB1\fR
+The same as \fB\-\-dry\-run\fR.
+.SS Volumes that GRUB unlocks
+.TP
+\fBLUKS_GRUB_ARGON2_MAX_KIB\fR=\fIKIB\fR
+The most memory to use for such a volume. Default: 1 GiB.
+.TP
+\fBLUKS_GRUB_KDF_FACTOR\fR=\fIFACTOR\fR
+How much slower GRUB is than the kernel, for the estimate of the unlock time. Default:
+8.5.
+.SH EXIT STATUS
+.TP
+0
+Done, or you chose to stop.
+.TP
+1
+An error, a refusal, or you did not type the word. The last lines say what to do.
+.TP
+3
+This is a system for AsahiLocker. Nothing was changed.
+.SH FILES
+Next to the script, on the drive it runs from:
+.TP
+\fIluks\-deploy\-<time>.log\fR
+the log
+.TP
+\fIpre\-luks\-state\-<time>/\fR
+The state before the encryption, the header, and \fIrecovery\-key.txt\fR if you had one
+made. \fBWhoever has this directory can open the disk.\fR Keep it offline, not with the
+computer.
+.PP
+On the encrypted system:
+.TP
+\fI/boot/luks\-header\-backup.img\fR
+a copy of the header
+.TP
+\fI/boot/luks\-deploy.log\fR
+the log
+.SH EXAMPLES
+Look first, then encrypt:
+.PP
+.RS 4
+.EX
+sudo ./bin/luks\-deploy.sh \-\-dry\-run
+sudo ./bin/luks\-deploy.sh
+.EE
+.RE
+.PP
+Without questions:
+.PP
+.RS 4
+.EX
+sudo LUKS_TARGET_ROOT=/dev/nvme0n1p3 \e
+     LUKS_TARGET_BOOT=/dev/nvme0n1p2 \e
+     LUKS_TARGET_EFI=/dev/nvme0n1p1 \e
+     LUKS_PROFILE=moderate \e
+     LUKS_PASSPHRASE_FILE=/run/secret/pass \e
+     LUKS_RECOVERY_KEY=yes \e
+     LUKS_CONFIRM=ENCRYPT \e
+     ./bin/luks\-deploy.sh
+.EE
+.RE
+.SH NOTES
+\fI/boot\fR stays unencrypted. A system whose \fI/boot\fR is on the root partition and is
+read by GRUB or extlinux is refused.
+.PP
+When the encrypted system has started, run \fBpost\-encryption\-setup.sh\fR(8) on it.
+.SH REPORTING BUGS
+https://github.com/doug445/LinuxLocker/issues
+.SH SEE ALSO
+\fBlinuxlocker.sh\fR(8), \fBpost\-encryption\-setup.sh\fR(8), \fBluks\-tune.sh\fR(8),
+\fBsave\-luks\-recovery\-bundle.sh\fR(8), \fBcryptsetup\-reencrypt\fR(8),
+\fBcrypttab\fR(5)
+.PP
+\fIdocs/FILESYSTEMS.md\fR, \fIdocs/BOOTLOADERS.md\fR and \fIdocs/RECOVERY.md\fR in the
+repository
